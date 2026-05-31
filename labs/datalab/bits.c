@@ -1,7 +1,7 @@
 /* 
  * CS:APP Data Lab 
  * 
- * <Please put your name and userid here>
+ * Liu Shengxi
  * 
  * bits.c - Source file with your solutions to the Lab.
  *          This is the file you will hand in to your instructor.
@@ -143,7 +143,13 @@ NOTES:
  *   Rating: 1
  */
 int bitXor(int x, int y) {
-  return 2;
+  int a;
+  int b;
+
+  a = x & ~y;
+  b = ~x & y;
+
+  return ~(~a & ~b);
 }
 /* 
  * tmin - return minimum two's complement integer 
@@ -153,7 +159,7 @@ int bitXor(int x, int y) {
  */
 int tmin(void) {
 
-  return 2;
+  return 1 << 31;
 
 }
 //2
@@ -165,7 +171,7 @@ int tmin(void) {
  *   Rating: 1
  */
 int isTmax(int x) {
-  return 2;
+  return (!((x + 1) ^ ~x) & !!(x ^ (~0)));
 }
 /* 
  * allOddBits - return 1 if all odd-numbered bits in word set to 1
@@ -176,7 +182,10 @@ int isTmax(int x) {
  *   Rating: 2
  */
 int allOddBits(int x) {
-  return 2;
+  int mask;
+  mask = 0xAA | (0xAA << 8);
+  mask = mask | (mask << 16);
+  return !((x & mask) ^ mask);
 }
 /* 
  * negate - return -x 
@@ -186,7 +195,7 @@ int allOddBits(int x) {
  *   Rating: 2
  */
 int negate(int x) {
-  return 2;
+  return ~x + 1;
 }
 //3
 /* 
@@ -199,7 +208,13 @@ int negate(int x) {
  *   Rating: 3
  */
 int isAsciiDigit(int x) {
-  return 2;
+  int a;
+  int b;
+
+  a = x + ~0x30 + 1;
+  b = 0x39 + ~x + 1;
+
+  return !((a | b) >> 31);
 }
 /* 
  * conditional - same as x ? y : z 
@@ -209,7 +224,14 @@ int isAsciiDigit(int x) {
  *   Rating: 3
  */
 int conditional(int x, int y, int z) {
-  return 2;
+  int mask;
+  x = !!x;
+  mask = 0xFF;
+  mask = mask + (mask << 8);
+  mask = mask + (mask << 16);
+  mask = mask + !x;
+
+  return (y & mask) | (z & ~mask);
 }
 /* 
  * isLessOrEqual - if x <= y  then return 1, else return 0 
@@ -219,7 +241,15 @@ int conditional(int x, int y, int z) {
  *   Rating: 3
  */
 int isLessOrEqual(int x, int y) {
-  return 2;
+  int sx;
+  int sy;
+  int a;
+  int signdiff;
+  sx = (x >> 31) & 1;
+  sy = (y >> 31) & 1;
+  signdiff = sx ^ sy;
+  a = (~x + y + 1) >> 31;
+  return ((!signdiff) & !a) | (signdiff & sx);
 }
 //4
 /* 
@@ -231,7 +261,10 @@ int isLessOrEqual(int x, int y) {
  *   Rating: 4 
  */
 int logicalNeg(int x) {
-  return 2;
+  int y;
+  y = x | (~x + 1);
+  y = (y >> 31) & 1;
+  return y ^ 1;
 }
 /* howManyBits - return the minimum number of bits required to represent x in
  *             two's complement
@@ -246,7 +279,20 @@ int logicalNeg(int x) {
  *  Rating: 4
  */
 int howManyBits(int x) {
-  return 0;
+  int b16;
+  int b8;
+  int b4;
+  int b2;
+  int b1;
+
+  x = x ^ (x >> 31);
+  b16 = (!!(x >> 16)) << 4;
+  b8 = (!!(x >> (b16 +8))) << 3;
+  b4 = (!!(x >> (b16 + b8 + 4))) << 2;
+  b2 = (!!(x >> (b16 + b8 + b4 + 2))) << 1;
+  b1 = (!!(x >> (b16 + b8 + b4 + b2 + 1))) << 0;
+
+  return b16 + b8 + b4 + b2 + b1 + 1 + (x >> (b16 + b8 + b4 + b2 + b1));
 }
 //float
 /* 
@@ -261,7 +307,23 @@ int howManyBits(int x) {
  *   Rating: 4
  */
 unsigned floatScale2(unsigned uf) {
-  return 2;
+  unsigned sign;
+  unsigned exp;
+  unsigned frac;
+
+  sign = uf >> 31;
+  exp = (uf >> 23) & 0xFF;
+  frac = uf & 0x7FFFFF;
+
+  if (!(exp ^ 0xFF)) {
+    return uf;
+  } else if (!exp) {
+    frac = frac << 1;
+    return (sign << 31) | (exp << 23) | frac;
+  } else {
+    exp = exp + 1;
+    return (sign << 31) | (exp << 23) | frac;
+  }
 }
 /* 
  * floatFloat2Int - Return bit-level equivalent of expression (int) f
@@ -276,7 +338,37 @@ unsigned floatScale2(unsigned uf) {
  *   Rating: 4
  */
 int floatFloat2Int(unsigned uf) {
-  return 2;
+  unsigned sign;
+  unsigned exp;
+  unsigned frac;
+  int E;
+  int res;
+
+  sign = uf >> 31;
+  exp = (uf >> 23) & 0xFF;
+  frac = uf & 0x7FFFFF;
+  
+  if (!(exp ^ 0xFF)) {
+    return 0x80000000u;
+  }
+  E = exp - 127;
+
+  if (E < 0) {
+    return 0;
+  } else if (E > 31) {
+    return 0x80000000u;
+  }
+
+  frac = frac | 0x800000;
+  if (E > 23) {
+    res = frac << (E - 23);
+  } else {
+    res = frac >> (23 - E);
+  }
+  if (sign) {
+    res = -res;
+  }
+  return res;
 }
 /* 
  * floatPower2 - Return bit-level equivalent of the expression 2.0^x
@@ -292,5 +384,22 @@ int floatFloat2Int(unsigned uf) {
  *   Rating: 4
  */
 unsigned floatPower2(int x) {
-    return 2;
+  unsigned sign;
+  unsigned exp;
+  unsigned frac;
+
+  sign = 0;
+  frac = 0;
+  exp = x + 127;
+
+  if (x > 127) {
+    return 0xFF << 23;
+  } else if (x < -149) {
+    return 0;
+  } else if (x >= -126) {
+    return (sign << 31) | (exp << 23) | frac;
+  } else {
+    frac = 1 << (x + 149);
+    return (sign << 31) | frac;
+  }
 }
